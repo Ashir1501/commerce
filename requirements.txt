@@ -1,0 +1,12 @@
+django-environ==0.11.2
+asgiref==3.8.1
+backports.zoneinfo==0.2.1
+channels==4.2.2
+click==8.1.8
+django==4.2.21
+h11==0.16.0
+sqlparse==0.5.3
+typing-extensions==4.13.2
+uvicorn==0.33.0
+websockets==13.1
+whitenoise==6.7.0

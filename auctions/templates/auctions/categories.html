@@ -1,0 +1,247 @@
+{% extends 'auctions/layout.html' %}
+{% load static %}
+{% block title %}
+Auctions: Categories
+{% endblock %}
+
+{% block body %}
+
+<main id="main">
+    <div class="dropdown" style="margin: 6px 0;">
+        <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
+            Categories
+        </button>
+        <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton1">
+            <li><a class="dropdown-item" onclick="filter_listings('all')">All</a></li>
+            {% for category in categories %}
+            <li><a class="dropdown-item" style="cursor: pointer;" onclick="filter_listings('{{ category }}',1)">{{ category }}</a></li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <div id="listing-container">
+        {% if listings %}
+            {% for listing in page_obj %}
+                <div id="grid-container-id" class="grid-container">
+                    <div id="item-1-id" class="item-1">
+                        <img src="{{ listing.img_url }}" alt="{{ listing.title }} image">
+                    </div>
+                    <div id="item-2-id" class="item-2">
+                        <p>Title: {{ listing.title }}</p>
+                        <p>Description: {{ listing.description }}</p>
+                        <p>Price: {{ listing.get_current_price }}</p>
+                        <p>Created: {{ listing.created_at }}</p>
+                        <p><a href="{% url 'listing_detail' listing.pk %}">Click to see Details</a></p>
+                    </div>
+                </div>
+            {% endfor %}
+        {% endif %}        
+    </div>
+    <div id="pagination">
+            {% if page_obj %}
+            <span class="step-links">
+                {% if page_obj.has_previous %}
+                    <a class="steps" href="?page=1">&laquo; first</a>
+                    <a class="steps" href="?page={{ page_obj.previous_page_number }}">previous</a>
+                {% endif %}
+
+                <span class="current">
+                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}.
+                </span>
+
+                {% if page_obj.has_next %}
+                    <a class="steps" href="?page={{ page_obj.next_page_number }}">next</a>
+                    <a class="steps" href="?page={{ page_obj.paginator.num_pages }}">last &raquo;</a>
+                {% endif %}
+            </span>
+            {% endif %}
+    </div>
+    {% if not page_obj and not listings %}
+    <div class="w-alert2" id="id-w-alert">
+        <div class="custom_message">
+            No Data At The Moment..!!
+        </div>
+        <div class="c-btn2">
+            <img class="x-img2" src="{% static 'auctions/image.png' %}" alt="">
+        </div>
+    </div>
+    {% endif %}
+</main>
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+
+    // creates a listing block 
+    function createListingElement(id,current_price,title,description,created_at,img_url){
+        const container = document.createElement('div');
+        container.className = 'grid-container';
+
+        // Image section
+        const imageDiv = document.createElement('div');
+        imageDiv.className = 'item-1';
+        const img = document.createElement('img');
+        img.src = img_url;
+        img.alt = `${title} image`;
+        imageDiv.appendChild(img);
+
+        // Info section
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'item-2';
+
+        const titleP = document.createElement('p');
+        titleP.textContent = `Title: ${title}`;
+
+        const descP = document.createElement('p');
+        descP.textContent = `Description: ${description}`;
+
+        const priceP = document.createElement('p');
+        priceP.textContent = `Price: ${current_price}`;
+
+        const createdP = document.createElement('p');
+        createdP.textContent = `Created: ${created_at}`;
+
+        const linkP = document.createElement('p');
+        const a = document.createElement('a');
+        a.href = `/listings/${id}`; 
+        a.textContent = 'Click to see Details';
+        linkP.appendChild(a);
+
+        infoDiv.append(titleP, descP, priceP, createdP, linkP);
+
+        // Combine both parts
+        container.append(imageDiv, infoDiv);
+
+        return container;
+    }
+
+    function filter_listings(cat_name, page=1){
+        const container = document.getElementById('listing-container');
+        const customMsgBox = document.querySelector('.w-alert2');;
+        const paginationContainer = document.getElementById('pagination');
+        const main = document.getElementById('main');
+        if(customMsgBox){
+            customMsgBox.remove();
+        }
+        if(container){
+            container.innerHTML = "";
+        }
+        if(paginationContainer){
+            paginationContainer.innerHTML = ""
+        }
+        $.ajax({
+            url: `/api/listings/category/${cat_name}?page=${page}`,
+            success: function(response){
+                // console.log(response);
+                const listings = response['listings'] || [];
+                const pagination = response['pagination'] || {};
+                // formating the date object
+                const options = {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                    hour: 'numeric',
+                    minute: 'numeric',
+                    hour12: true
+                }
+                
+                if(listings.length > 0){
+        
+                    response.listings.forEach(listing => {
+                        const dateObj = new Date(listing['fields']['created_at'])
+                        const formatedDate = dateObj.toLocaleDateString('en-US',options)
+    
+                        const listingElement = createListingElement(
+                            listing['pk'],
+                            listing['current_price'],
+                            listing['fields']['title'],
+                            listing['fields']['description'],
+                            formatedDate,
+                            listing['fields']['img_url']
+                        );
+                        container.appendChild(listingElement)
+                    });
+    
+                    renderPagination(cat_name, pagination);  
+                }
+                else{
+                    renderNoDataMessage(main)
+                }
+                // changing url address bar according to the filtered category
+                history.pushState(null, '', `/listings/category/${cat_name}`);
+                // on pressing browser back arrow it fallbacks to this route
+                window.onpopstate = function(event) {
+           
+                    window.location.href = '/listings/categories';  // fallback route
+                    
+                };
+            },
+            error:function(xhr){
+                // console.log(xhr.responseJSON)
+                Swal.fire({
+                    title: "Oops...",
+                    icon: "error",
+                    timer:1000,
+                    showConfirmButton: false
+                });
+            }
+        });
+    }
+
+    function renderPagination(cat_name, pagination){
+        const paginationContainer = document.getElementById('pagination');
+        if(!paginationContainer){
+            return
+        }
+
+        const step_links = document.createElement('span');
+        step_links.className = "step-links";
+
+        if (pagination.has_previous) {
+            const prevBtn = document.createElement('button');
+            prevBtn.textContent = 'Previous';
+            prevBtn.className = "steps"
+            prevBtn.onclick = () => filter_listings(cat_name, pagination.current_page - 1);
+            step_links.appendChild(prevBtn);
+        }
+
+        const pageInfo = document.createElement('span');
+        pageInfo.textContent = ` Page ${pagination.current_page} of ${pagination.num_pages} `;
+        step_links.appendChild(pageInfo);
+
+        if (pagination.has_next) {
+            const nextBtn = document.createElement('button');
+            nextBtn.textContent = 'Next';
+            nextBtn.className = 'steps'
+            nextBtn.onclick = () => filter_listings(cat_name, pagination.current_page + 1);
+            step_links.appendChild(nextBtn);
+        }
+        paginationContainer.appendChild(step_links)
+    }
+
+    function renderNoDataMessage(parentEl){
+        if(!parentEl){
+            return
+        }
+        const imgurl = "{% static 'auctions/image.png' %}"
+        const alertBox = document.createElement('div');
+        alertBox.id = "id-w-alert";
+        alertBox.className = "w-alert2";
+
+        const messageDivbox = document.createElement('div');
+        messageDivbox.className = "custom_message";
+        messageDivbox.textContent = "No Data at the Moment...!!!";
+
+        const imageWrapper = document.createElement('div');
+        imageWrapper.className = "c-btn2";
+
+        const img = document.createElement('img');
+        img.className = "x-img2";
+        img.src = imgurl;
+
+        imageWrapper.append(img);
+        alertBox.append(messageDivbox, imageWrapper);
+        parentEl.appendChild(alertBox);
+                    
+    }
+</script>
+{% endblock %}

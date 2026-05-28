@@ -1,0 +1,94 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <title>{% block title %}{% endblock %}</title>
+        <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
+        <link href="{% static 'auctions/styles.css' %}" rel="stylesheet">
+        <link href="{% static 'auctions/listings.css' %}" rel="stylesheet">
+    </head>
+    <body>
+        <nav>
+            <h1>Auctions</h1>
+
+            <ul class="nav">
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'index' %}">Active Listings</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'category' %}">Categories</a>
+                </li>
+                {% if user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'listings' %}">Create Listing</a>
+                    </li>
+                    <li class="nav-item watchlist-nav">
+                        <a class="nav-link" href="{% url 'watchlist' %}">Watchlist</a>
+                        <div id="number-badge">{{ watchlisted_listing }}</div>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'logout' %}">Log Out</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#">{{ request.user }}</a>
+                    </li>
+                {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'login' %}">Log In</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'register' %}">Register</a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+        <div style="width: 100%; height: 50px;"></div>
+        {% if messages %}
+            {% for message in messages %}
+            <div class="message">
+                <div>
+                    {{ message|safe }}
+                </div>
+                <div>
+                    <img src="{% static 'auctions/close_icon.png' %}" class="close-btn" alt="close_icon">
+                </div>
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        {% if not user.is_authenticated %}
+        <div class="message">
+            <div>
+                Not signed in.
+            </div>
+            <div>
+                <img src="{% static 'auctions/close_icon.png' %}" class="close-btn" alt="close_icon">
+            </div>
+        </div>
+        {% endif %}
+        {% block body %}
+        {% endblock %}
+        <script src="{% static 'auctions/func.js' %}"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
+        <script>
+
+            function updateWatchlistCount() {
+                fetch('/api/watchlist/count/')
+                    .then(response => response.json())
+                    .then(data => {
+                        const numberBadge = document.getElementById("number-badge");
+                        if (numberBadge) {
+                            numberBadge.textContent = data.count;
+                        }
+                    });
+            }
+            // on pressing browser back arrow this will update the watchlist count on a cached page
+            window.addEventListener("pageshow", function (event) {
+                if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
+                    updateWatchlistCount();
+                }
+            });
+        </script>
+    </body>
+</html>

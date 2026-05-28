@@ -1,0 +1,67 @@
+{% extends "auctions/layout.html" %}
+{% load static %}
+
+{% block title %}
+
+{% if watchlist %}
+Auctions: Watchlists
+{% else %}
+Auctions: Listings
+{% endif %}
+
+{% endblock %}
+
+{% block body %}
+
+{% if request.path == '/listings/watchlist' %}
+<h2>Watchlists</h2>
+{% else %}
+<h2>Active Listings</h2>
+{% endif %}
+<main>
+    {% if page_obj %}
+    {% for listing in page_obj %}
+    <div class="grid-container">
+        <div class="item-1">
+            <img src="{{ listing.img_url }}" alt="{{ listing.title }} image">
+        </div>
+        <div class="item-2">
+            <p>Title: {{ listing.title }}</p>
+            <p>Description: {{ listing.description }}</p>
+            <p>Price: {{ listing.get_current_price }}</p>
+            <p>Created: {{ listing.created_at }}</p>
+            <p><a href="{% url 'listing_detail' listing.pk %}">Click to see Details</a></p>
+        </div>
+    </div>
+    {% endfor %}
+
+    <div class="pagination">
+        <span class="step-links">
+            {% if page_obj.has_previous %}
+                <a class="steps" href="?page=1">&laquo; first</a>
+                <a class="steps" href="?page={{ page_obj.previous_page_number }}">previous</a>
+            {% endif %}
+
+            <span class="current">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}.
+            </span>
+
+            {% if page_obj.has_next %}
+                <a class="steps" href="?page={{ page_obj.next_page_number }}">next</a>
+                <a class="steps" href="?page={{ page_obj.paginator.num_pages }}">last &raquo;</a>
+            {% endif %}
+        </span>
+    </div>
+    {% else %}
+    <div class="w-alert2" id="id-w-alert">
+        <div class="custom_message">
+            No Data At The Moment..!!
+        </div>
+        <div class="c-btn2">
+            <img class="x-img2" src="{% static 'auctions/image.png' %}" alt="">
+        </div>
+    </div>
+    {% endif %}
+</main>
+
+{% endblock %}

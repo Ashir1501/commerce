@@ -1,0 +1,165 @@
+*{
+    box-sizing: border-box;
+}
+.grid-container{
+    display: grid;
+    grid-template-columns: 30% 30% 38%;
+    grid-template-rows: 20%;  
+    gap: 10px;
+    background-color: #7aaaf4;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    box-shadow: 5px 5px 5px #547cb9;
+}
+
+.grid-container > div {
+    background-color: #f1f1f1;
+    color:#000;
+    padding: 10px;
+    /* font-size: 30px; */
+    text-align:left;
+}
+
+.item-1{
+    grid-row-start: 1;
+    grid-row-end: 3;
+}
+.item-1>img{
+    height: 100%;
+    width: 100%;
+}
+.item-2{
+    grid-column-start: 2;
+    grid-column-end: 4;
+    grid-row-start: 1;
+    grid-row-end: 3;
+}
+
+
+/* styling for listing details  */
+#grid-listing-container{
+    display: grid;
+    grid-template-areas: 
+    'title description description description description'
+    'img description description description description'
+    'img category category category category'
+    'img current-bid current-bid current-bid current-bid'
+    'img place-bid place-bid place-bid place-bid'
+    'comments comments comments comments comments'
+    ;
+    gap: 10px;
+    padding: 10px;
+    background-color: dodgerblue;
+    width: 80%;
+    margin: 1rem auto;  
+}
+
+#grid-listing-container > div{
+    background-color: #f1f1f1;
+    padding: 10px;
+}
+
+#title{
+    grid-area: title;
+}
+#img{
+    grid-area: img;
+}
+#img > img{
+    width: 100%;
+    height: auto;
+}
+#description{
+    grid-area: description;
+    position: relative;
+}
+
+#description > #status{
+    position: absolute;
+    display: inline-block;
+    background-image: linear-gradient(to bottom, #ce899c, #845763, #602b39);
+    box-shadow: 2px 2px 2px #5e2937;
+    padding: 3px;
+    top: 2%;
+    left: 6em;
+    font-size: small;
+    color: whitesmoke;
+    border-radius: 20px;
+    width: 7%;
+    text-align: center;
+    font-weight: bold;
+    min-width: 50px;
+}
+
+.custom-btn{
+    display: inline-block;
+    border-radius: 5px;
+    padding: 5px;
+    font-size: medium;
+    font-weight: bold;
+    color: whitesmoke;
+    margin: 0 5px;
+}
+
+.custom-btn:hover{
+    cursor: pointer;
+}
+
+#description > #btns > #watchlist-btn-add{
+    background-image: linear-gradient(to bottom,#D2CE6D,#BDB96A,#8A8637);
+    box-shadow: 2px 2px 2px #BDB96A;
+}
+
+#description > #btns > #watchlist-btn-rm{
+    background-image: linear-gradient(to bottom,#9393EA,#8686AC,#5050A6);
+    box-shadow: 2px 2px 2px #8686AC;
+}
+
+#category{
+    grid-area: category;
+}
+#current-bid{
+    grid-area: current-bid;
+}
+#place-bid{
+    grid-area: place-bid;
+}
+#comments{
+    grid-area: comments;
+}
+
+#comment-area > div{
+    border: 1px solid rgb(33, 241, 155);
+    box-shadow: 2px 2px 2px rgb(68, 65, 65);
+    margin-bottom: 3px;
+    padding: 5px;
+}
+
+#comment-box{
+    background-image: linear-gradient(to bottom, #68BA7F,#25A849,#1A7132);
+    box-shadow: 2px 2px 2px #68BA7F;
+}
+.user-name{
+    background-image: linear-gradient(to bottom, #68BA7F,#25A849,#1A7132);
+    box-shadow: 2px 2px 2px #68BA7F;
+}
+
+#close-bid-btn{
+    background-image: linear-gradient(to bottom,#F29E7C, #E68057, #BF623C);
+    box-shadow: 2px 2px 2px #E68057;
+}
+
+#cat-btn{
+    background-image: linear-gradient(to bottom, #ce899c, #845763, #602b39);
+    box-shadow: 2px 2px 2px #5e2937;
+}
+
+#start-price, #price{
+    background-image: linear-gradient(to bottom, #DBB068, #C68C2B, #805714);
+    box-shadow: 2px 2px 2px #A8792A;
+}
+
+#comment-submit-btn, #place-bid-btn{
+    background-image: linear-gradient(to bottom, #66C4FF, #3196D5, #0E5B8C);
+}

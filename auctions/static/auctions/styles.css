@@ -1,0 +1,120 @@
+body {
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+nav{
+    background-image: linear-gradient(to right, rgb(255, 255, 255), blue);
+    box-shadow: 5px 5px 5px rgb(78, 106, 149);
+    border-radius: 1.5rem;
+    padding: 5px 5px 0px 5px;
+    display: flex;
+    justify-content: space-between;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 2;
+}
+.nav-link{
+    text-decoration: none;
+    color:black;
+}
+
+.message{
+    margin: 10px 0 0 0;
+    padding: 5px 5px 0 5px;
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+    background-color: rgb(206, 216, 230);
+    border-radius: 5px;
+    box-shadow: 2px 2px 2px rgb(75, 221, 172);
+    color: black;
+}
+.close-btn{
+    width: 2rem;
+    height: 2rem;
+}
+
+main{
+    height: 100%;
+    width: 100%;
+}
+
+.center{
+    text-align: center;
+}
+.card{
+    width: 60%;
+    margin: 5% auto 0 auto;
+    border: 2px solid #6e9da8;
+    padding: 10px;
+    border-radius: 8px;
+    box-shadow: 5px 5px 8px #537f8c;
+    z-index: 1;
+}
+
+/* style to make number-badge */
+.watchlist-nav{
+    position: relative;
+    display: inline-block;
+}
+.watchlist-nav > #number-badge{
+    position: absolute;
+    top:0;
+    right:5px;
+    background-color: rgb(161, 250, 242);
+    color: rgb(0, 83, 190);
+    border-radius: 5px;
+    text-align: center;
+    padding: 1px;
+}
+
+.steps{
+    display: inline-block;
+    background-image: linear-gradient(to bottom, white,#2983d2, #3434d7);
+    border-radius: 10px;
+    text-decoration: none;
+    cursor: pointer;
+    color: white;
+    padding: 5px;
+    box-shadow: 2px 2px 2px #5f7c95;
+    font-weight: bold;
+}
+.steps:hover{
+    text-decoration: none;
+}
+.pagination{
+    width: 100%;
+}
+
+.pagination .step-links{
+    display: inline-block;
+    width: 50%;
+    margin: auto;
+    text-align: center;
+}
+
+.custom_message{
+    padding: 10px;
+    vertical-align: middle;
+    color: rgb(173, 3, 173);
+}
+.w-alert2{
+    background-color: rgb(214, 230, 227);
+    position:relative; 
+    top:20px; 
+    left: 30px;
+    width: 20%;
+    margin: auto;
+    border-radius: 5px;
+}
+.c-btn2{
+    margin: auto;
+    width: 25%;
+}
+.x-img2{
+    width: 3rem;
+    height: 3rem;
+}

@@ -1,0 +1,343 @@
+{% extends 'auctions/layout.html' %}
+
+{% block title %}
+Auctions: Listings: {{ listing.title }}
+{% endblock %}
+
+{% block body %}
+
+<main>
+    <div id="alert-box" style="margin-top: 10px; position: fixed; top: 5%; left: 20%; z-index: 2; width: 55%;"></div>
+
+    <div id="grid-listing-container">
+        <div id="title">Listing: {{ listing.title }}</div>
+        <div id="img">
+            <img src="{{ listing.img_url }}" alt="{{ listing.title }}">
+        </div>
+        <div id="description">
+            {% if listing.active %}
+            <span id="status">Open</span>
+            {% else %}
+            <span id="status">Closed</span>
+            {% endif %}
+            <h4>Detail</h4>
+            <p>
+                {{ listing.description }}
+            </p>
+            <div style="display: inline-block;">
+                Listed By: <span class="user-name custom-btn">{{ listing.created_by }}</span>
+            </div>
+            <div style="display: inline-block; margin-left: 5px;" id="won-by">
+                {% if listing.won_by %}
+                Won By: <span class="user-name custom-btn">{{ listing.won_by }}</span>
+                {% else %}
+                Won By: <span id="span-won" class="user-name custom-btn">N/A</span>
+                {% endif %}
+            </div>
+            {% if request.user.is_authenticated %}
+            <div id="btns" style="margin-top: 4px;">
+                {% if in_watchlist %}
+                <div id="watchlist-btn-rm" class="custom-btn">Remove From Watchlist</div>
+                {% else %}
+                <div id="watchlist-btn-add" class="custom-btn">Add to Watchlist</div>
+                {% endif %}
+
+                {% if listing.created_by == request.user and listing.active %}
+                <div id="close-bid-btn" class="custom-btn">Close Bid</div>
+                {% endif %}
+            </div>
+            {% endif %}
+            
+        </div>
+        <div id="category">
+            <h4>Category</h4>
+            <div id="cat-btn" class="custom-btn">
+                {{ listing.category }}
+            </div>
+        </div>
+        <div id="current-bid">
+            <h4>Price</h4>
+            <div>
+                Start Bid: <span id="start-price" class="custom-btn">{{ listing.starting_bid }}</span>
+                Current Bid: <span id="price" class="custom-btn">{{ listing.get_current_price }}</span>
+            </div>
+            <div>
+                <p id="bid-data">
+                    <span>{{ total_bids }} bid{{ total_bids|pluralize:"'s" }} so far.</span>
+                    {% if request.user.is_authenticated %}
+                        {% if request.user.username == recent_bid_by %}
+                        <span>Your bid is the current bid</span>
+                        {% else %}
+                        <span>Recent Bid made by {{ recent_bid_by }}</span>
+                        {% endif %}
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+        <div id="place-bid">
+            <form id="bid-form">
+                {% csrf_token %}
+                {{ bidForm }}
+                <input type="submit" id="place-bid-btn" class="custom-btn" value="Place Bid">
+            </form>
+        </div>
+        <div id="comments">
+            <h4>Comments</h4>
+            <div id="comment-area">
+                {% for comment in comments %}
+                <div><span id="comment-box" class="custom-btn">{{ comment.created_by }}:</span><span>{{ comment.text }}</span></div>
+                {% endfor %}
+            </div>
+            <form id="comment-form">
+                {% csrf_token %}
+                {{ commentForm }}
+                <input type="submit" class="custom-btn" id="comment-submit-btn" value="Enter">
+            </form>
+        </div>
+    </div>
+</main>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+
+
+    // this adds the user to listing watchlist
+    $('#watchlist-btn-add').click(function(){
+        $.ajax({
+            url: "/listings/watchlist",
+            type: "POST",
+            data:{
+                csrfmiddlewaretoken: '{{ csrf_token }}',
+                listing_id: '{{ listing.pk }}'
+            },
+            success: function(response){
+                Swal.fire({
+                    title: "Added to Watchlist",
+                    icon: "success",
+                    timer:1000,
+                    showConfirmButton: false
+                });
+                document.getElementById("number-badge").innerHTML = response.total_user_listing;
+                setTimeout(function(){
+                    location.reload()
+                },1000);
+            },
+            error: function(xhr,status,error){
+                // console.log(xhr.responseJSON)
+                Swal.fire({
+                    title: "Oops...",
+                    icon: "error",
+                    timer:1000,
+                    showConfirmButton: false
+                });
+            }
+        });
+    });
+
+    // this removes the user from listing watchlist
+    $('#watchlist-btn-rm').click(function(){
+        $.ajax({
+            url: "/listings/watchlist",
+            type: "POST",
+            data:{
+                csrfmiddlewaretoken: '{{ csrf_token }}',
+                listing_id: '{{ listing.pk }}',
+                _method: "PUT"
+            },
+            success: function(response){
+                Swal.fire({
+                    title: "Removed",
+                    icon: "success",
+                    timer:1000,
+                    showConfirmButton: false
+                });
+                document.getElementById("number-badge").innerHTML = response.total_user_listing;
+                setTimeout(function(){
+                    location.reload()
+                },1000);
+            },
+            error: function(xhr,status,error){
+                console.log(xhr)
+                Swal.fire({
+                    title: "Oops...",
+                    icon: "error",
+                    timer:1000,
+                    showConfirmButton: false
+                });
+            }
+        });
+    });
+
+    listing_id = '{{ listing.pk }}';
+    user = '{{ request.user.username }}';
+    
+    // establishing websocket connection 
+    const bidSocket = new WebSocket('ws://' + window.location.host + `/ws/bid/${listing_id}/`);
+
+    const alertBox = document.getElementById('alert-box');
+    alertBox.innerHTML = ""; // Clear previous alert
+   
+    // on receiving response from the asgi server 
+    bidSocket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        // Handle incoming message
+
+        // this block handles error messages
+        if (data.error) {
+            buildMessageBlock(data.error);
+        }
+        // this block updates the bid price in template
+        else if (data.bid_price) {
+            buildMessageBlock(data.message);
+            document.getElementById('price').innerHTML = data.bid_price;
+           
+            let bid_data = document.getElementById('bid-data')
+            bid_data.innerHTML = ""
+            if(user == data.recent_bid_by){
+                let content = document.createElement('span')
+                content.innerHTML = `${data.total_bids} bid${data.total_bids <= 1? '':"'s"} so far.
+                Your bid is the current Bid`
+                bid_data.appendChild(content)
+            }
+            else{
+                let content = document.createElement('span')
+                content.innerHTML = `${data.total_bids} bid${data.total_bids <= 1? '':"'s"} so far.
+                Recent Bid made by ${data.recent_bid_by}.`
+                bid_data.appendChild(content)
+            }
+            if(user == data.recent_bid_by){
+                document.getElementById('bid-form').reset()
+            }
+        }
+        // this updates the comment section
+        else if(data.comment){
+            const comment_area = document.getElementById('comment-area');
+            const comment_box = document.createElement('div');
+            const span1 = document.createElement('span');
+            const span2 = document.createElement('span');
+            span1.id = "comment-box";
+            span1.className = "custom-btn";
+            span1.textContent = `${data.comment_by}:`;
+            span2.textContent = data.comment;
+            comment_box.append(span1,span2)
+            comment_area.appendChild(comment_box);
+            document.getElementById('comment-form').reset()
+        }
+        // execute this block if the bid is closed
+        else if(!data.listing_active){
+            buildMessageBlock(data.message)
+
+            const close_bid_btn = document.getElementById('close-bid-btn')
+            if(close_bid_btn){
+                close_bid_btn.style.display = 'none';
+            }
+            const span_won = document.getElementById("span-won");
+            if(span_won){
+                span_won.textContent = data.listing_won_by;
+            }
+
+            const status = document.getElementById("status");
+            if(status){
+                status.textContent = "Closed"
+            }
+
+            if(user == data.listing_created_by){
+                Swal.fire({
+                    title: "Closed!",
+                    text: "Listing has been closed.",
+                    icon: "success"
+                });
+            }
+        }
+    };
+
+    bidSocket.onclose = function(e) {
+        console.error('Bid socket closed unexpectedly');
+        // Swal.fire({
+        //             title: "Oops...",
+        //             icon: "error",
+        //             timer:1000,
+        //             showConfirmButton: false
+        // });
+    };
+
+    // On placing Bid
+    bid_form = document.getElementById('bid-form')
+    if(bid_form){
+        bid_form.addEventListener('submit', function(e) {
+            e.preventDefault(); //prevent default validation on form submit
+            const formData = new FormData(this);
+            const bidAmount = formData.get('bid_price');
+    
+            bidSocket.send(JSON.stringify({
+                'amount': bidAmount,
+                'close': false
+            }));
+        });
+    }
+
+    //On closing bid
+    close_bid_btn = document.getElementById('close-bid-btn')
+    if(close_bid_btn){
+        document.getElementById('close-bid-btn').addEventListener('click', function(e){
+            Swal.fire({
+                title: "Are you sure?",
+                text: "You won't be able to revert this!",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#3085d6",
+                cancelButtonColor: "#d33",
+                confirmButtonText: "Yes, close bid!"
+                }).then((result) => {
+                if (result.isConfirmed) {
+    
+                    bidSocket.send(JSON.stringify({
+                        'amount': null,
+                        'close': true
+                    }));
+    
+                }
+            });
+        });
+    }    
+
+    // adding comment
+    const comment_form = document.getElementById('comment-form')
+    if(comment_form){
+        comment_form.addEventListener('submit',function(e){
+            e.preventDefault();
+            const formData = new FormData(this);
+            const comment = formData.get('text');
+    
+            bidSocket.send(JSON.stringify({
+                'comment':comment
+            }));
+        });
+    }
+
+    function buildMessageBlock(content){
+        alertBox.innerHTML = "";
+            
+        const messageDiv = document.createElement('div');
+        messageDiv.className = 'message';
+
+        const textDiv = document.createElement('div');
+        textDiv.textContent = content;
+
+        const closeDiv = document.createElement('div');
+        const closeIcon = document.createElement('img');
+
+        closeIcon.src = "/static/auctions/close_icon.png";
+        closeIcon.alt = "close_icon";
+        closeIcon.className = "close-btn";
+
+        closeDiv.appendChild(closeIcon);
+
+        messageDiv.appendChild(textDiv);
+        messageDiv.appendChild(closeDiv);
+
+        alertBox.appendChild(messageDiv);
+    }
+</script>
+{% endblock %}
