@@ -49,3 +49,6 @@
 - Similar to urls.py that maps to views.py
 ### auctions/consumers.py
 - Handles websocket connection just like views thant handle http request.
+
+## Demo Link
+- [Click](https://www.youtube.com/watch?v=FbO7qMfkp7c&t=1s) to watch
